@@ -4,8 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>รายรับ-รายจ่ายส่วนตัว</title>
+
+  <!-- รูปปก / ไอคอนหน้าจอโฮมมือถือ / พรีวิวแชท -->
   <link rel="icon" type="image/png" href="https://i.ibb.co/W45K6TFS/image.png">
-  <link rel="apple-touch-icon" href="https://i.ibb.co/W45K6TFS/image.png">
+  <link rel="shortcut icon" type="image/png" href="https://i.ibb.co/W45K6TFS/image.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://i.ibb.co/W45K6TFS/image.png">
+  <link rel="apple-touch-icon-precomposed" href="https://i.ibb.co/W45K6TFS/image.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="รายรับ-รายจ่าย">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#f59e0b">
+  <meta property="og:title" content="รายรับ-รายจ่ายส่วนตัว">
+  <meta property="og:image" content="https://i.ibb.co/W45K6TFS/image.png">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -792,7 +804,7 @@
     return state.transactions.filter(t => {
       if (t.date < startISO || t.date > endISO) return false;
       if (wFilter !== "all" && t.from_wallet !== wFilter && t.to_wallet !== wFilter) return false;
-      if (cFilter !== "all" && t.category !== cFilter) return false;
+      if (cFilter !== "all" && String(t.category || "").trim() !== String(cFilter || "").trim()) return false;
       return true;
     }).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
   }
@@ -811,7 +823,11 @@
     return bal;
   }
 
-  function getCategoryObj(name) { return state.categories.find(c => c.name === name) || { name, image: "", emoji: "📌" }; }
+  // ตัดช่องว่างหัว-ท้ายออกก่อนเทียบชื่อ เพื่อแก้ปัญหาไอคอนหมวดหมู่ไม่ขึ้น (เช่น ซื้อของเซเว่น)
+  function getCategoryObj(name) {
+    const clean = String(name || "").trim();
+    return state.categories.find(c => String(c.name || "").trim() === clean) || { name: clean, image: "", emoji: "📌" };
+  }
 
   function renderIconOrImg(url, fallbackEmoji = "📌", sizeClass = "w-8 h-8") {
     if (url) {
@@ -901,7 +917,8 @@
     // กราฟสัดส่วนรายจ่ายตามหมวดหมู่
     const expByCat = {};
     list.filter(t => t.type === "expense").forEach(t => {
-      expByCat[t.category] = (expByCat[t.category] || 0) + t.amount;
+      const catName = String(t.category || "").trim();
+      expByCat[catName] = (expByCat[catName] || 0) + t.amount;
     });
     const eEntries = Object.entries(expByCat).sort((a, b) => b[1] - a[1]);
     const eLabels = eEntries.map(x => x[0]);
@@ -981,21 +998,23 @@
   }
   function renderCategoryGrid() {
     const cats = state.categories.filter(c => c.type === txType);
-    if (!selectedCategory || !cats.find(c => c.name === selectedCategory)) selectedCategory = cats[0] ? cats[0].name : "";
+    if (!selectedCategory || !cats.find(c => String(c.name || "").trim() === String(selectedCategory || "").trim())) selectedCategory = cats[0] ? String(cats[0].name).trim() : "";
     document.getElementById("selectedCatBadge").textContent = selectedCategory || "ยังไม่ได้เลือก";
-    document.getElementById("categoryGrid").innerHTML = cats.map(c => `
-      <button type="button" onclick="selectCategory('${c.name.replace(/'/g, "\\'")}')" class="p-3 rounded-2xl border flex flex-col items-center gap-2 transition ${selectedCategory === c.name ? 'cat-card-active' : ''}" style="background: var(--surface-2); border-color: var(--border);">
+    document.getElementById("categoryGrid").innerHTML = cats.map(c => {
+      const cleanName = String(c.name || "").trim();
+      return `
+      <button type="button" onclick="selectCategory('${cleanName.replace(/'/g, "\\'")}')" class="p-3 rounded-2xl border flex flex-col items-center gap-2 transition ${selectedCategory === cleanName ? 'cat-card-active' : ''}" style="background: var(--surface-2); border-color: var(--border);">
         ${renderIconOrImg(c.image, c.emoji || "📌", "w-16 h-16 sm:w-20 sm:h-20")}
-        <span class="text-xs sm:text-sm font-semibold leading-tight text-center line-clamp-1">${c.name}</span>
-      </button>
-    `).join("") + (isAdmin ? `
+        <span class="text-xs sm:text-sm font-semibold leading-tight text-center line-clamp-1">${cleanName}</span>
+      </button>`;
+    }).join("") + (isAdmin ? `
       <button type="button" onclick="openCategoryModal(null, '${txType}')" class="p-3 rounded-2xl border border-dashed flex flex-col items-center justify-center gap-2 text-muted hover:opacity-80" style="border-color: var(--border);">
         <span class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center text-3xl">+</span>
         <span class="text-xs sm:text-sm font-medium">ใหม่</span>
       </button>
     ` : "");
   }
-  function selectCategory(name) { selectedCategory = name; renderCategoryGrid(); }
+  function selectCategory(name) { selectedCategory = String(name || "").trim(); renderCategoryGrid(); }
 
   async function submitTransaction(e) {
     e.preventDefault();
@@ -1004,7 +1023,7 @@
       date: todayISO(),
       time: nowTime(),
       type: txType,
-      category: selectedCategory,
+      category: String(selectedCategory || "").trim(),
       amount: Number(document.getElementById("txAmount").value),
       from_wallet: txType === "transfer" ? document.getElementById("txFromWallet").value : (txType === "expense" ? document.getElementById("txWalletSingle").value : ""),
       to_wallet: txType === "transfer" ? document.getElementById("txToWallet").value : (txType === "income" ? document.getElementById("txWalletSingle").value : ""),
@@ -1032,7 +1051,7 @@
           <div class="flex items-center gap-3 min-w-0">
             ${renderIconOrImg(cat.image, cat.emoji, "w-11 h-11")}
             <div class="min-w-0">
-              <p class="font-semibold text-sm truncate">${t.category} ${t.note ? `<span class="font-normal text-xs text-muted">· ${t.note}</span>` : ""}</p>
+              <p class="font-semibold text-sm truncate">${cat.name} ${t.note ? `<span class="font-normal text-xs text-muted">· ${t.note}</span>` : ""}</p>
               <p class="text-[11px] text-muted">${t.date} ${t.time} · ${wText}</p>
             </div>
           </div>
@@ -1097,7 +1116,7 @@
     }).join("") : `<div class="card rounded-2xl p-6 text-center text-muted text-sm">ยังไม่มีรายการประจำ</div>`;
   }
   async function runRecurringNow(r) {
-    await apiPost({ action: "addTransaction", data: { date: todayISO(), time: nowTime(), type: r.type, category: r.category, amount: r.amount, from_wallet: r.type === "expense" ? r.wallet : "", to_wallet: r.type === "income" ? r.wallet : "", note: r.name + " (รายการประจำ)" }});
+    await apiPost({ action: "addTransaction", data: { date: todayISO(), time: nowTime(), type: r.type, category: String(r.category || "").trim(), amount: r.amount, from_wallet: r.type === "expense" ? r.wallet : "", to_wallet: r.type === "income" ? r.wallet : "", note: r.name + " (รายการประจำ)" }});
     alert("บันทึกลงบัญชีเรียบร้อย!");
   }
   async function deleteRecurring(id) { if (!requireAdmin()) return; if (confirm("ลบรายการประจำนี้?")) await apiPost({ action: "deleteRecurring", id }); }
@@ -1197,7 +1216,7 @@
               <div class="card rounded-2xl p-3 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
                   ${renderIconOrImg(c.image, c.emoji, "w-11 h-11")}
-                  <div class="min-w-0"><p class="font-semibold text-sm truncate">${c.name}</p></div>
+                  <div class="min-w-0"><p class="font-semibold text-sm truncate">${String(c.name || "").trim()}</p></div>
                 </div>
                 ${isAdmin ? `
                   <div class="flex gap-1.5 shrink-0">
