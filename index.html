@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>รายรับ-รายจ่ายส่วนตัว</title>
-  <link rel="icon" type="image/png" href="https://i.ibb.co/W45K6TFS/image.png">
-  <link rel="apple-touch-icon" href="https://i.ibb.co/W45K6TFS/image.png">
+  <link rel="icon" type="image/png" href="https://i.ibb.co/23rNqm3h/image.png">
+  <link rel="apple-touch-icon" href="https://i.ibb.co/23rNqm3h/image.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -84,7 +84,10 @@
     <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchPage('dashboard')">
       <img src="https://i.ibb.co/23rNqm3h/image.png" alt="Logo" class="w-9 h-9 rounded-xl object-cover shadow-sm" />
       <div>
-        <h1 class="font-bold text-sm sm:text-base leading-tight">รายรับ-รายจ่าย</h1>
+        <div class="flex items-center gap-1.5">
+          <h1 class="font-bold text-sm sm:text-base leading-tight">รายรับ-รายจ่าย</h1>
+          <span id="adminBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-inc-soft">แอดมิน</span>
+        </div>
         <p id="syncStatus" class="text-[11px] text-muted leading-tight">พร้อมใช้งาน</p>
       </div>
     </div>
@@ -180,7 +183,7 @@
     <div class="space-y-2.5">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-sm">กระเป๋าตังค์ของฉัน</h3>
-        <button onclick="openWalletModal()" class="text-xs font-semibold px-3 py-1.5 rounded-full btn-primary flex items-center gap-1">
+        <button id="dashAddWalletBtn" onclick="openWalletModal()" class="hidden text-xs font-semibold px-3 py-1.5 rounded-full btn-primary flex items-center gap-1">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i> เพิ่มกระเป๋า
         </button>
       </div>
@@ -263,10 +266,20 @@
 
   <!-- PAGE 4: MENU HUB -->
   <section id="page-menu" class="hidden space-y-4">
-    <!-- หมวดแก้ไขและจัดการข้อมูล -->
-    <div class="card rounded-2xl p-4 sm:p-5">
-      <h2 class="font-bold text-base mb-3">แก้ไขและจัดการข้อมูล</h2>
-      <div class="grid grid-cols-3 gap-3 text-center">
+    <!-- กล่องปุ่มโหมดแก้ไข / แอดมิน (รูปที่ 3) -->
+    <div class="card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-base">แก้ไขและจัดการข้อมูล</h2>
+          <p id="adminStatusDesc" class="text-xs text-muted">โหมดทั่วไป: ซ่อนปุ่มแก้ไขและลบทั้งหมดเพื่อป้องกันการกดผิด</p>
+        </div>
+        <button id="adminToggleBtn" onclick="onClickAdminToggle()" class="px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 btn-primary">
+          <i data-lucide="shield" class="w-4 h-4"></i> <span>แก้ไข</span>
+        </button>
+      </div>
+
+      <!-- ปุ่มลัดแก้ไข จะแสดงก็ต่อเมื่อเข้าโหมดแอดมินแล้วเท่านั้น -->
+      <div id="adminQuickTools" class="hidden grid grid-cols-3 gap-3 text-center pt-3 border-t" style="border-color: var(--border);">
         <button onclick="switchPage('history')" class="p-3 rounded-2xl input-ui flex flex-col items-center gap-2 hover:opacity-90">
           <span class="w-11 h-11 rounded-2xl bg-exp-soft flex items-center justify-center text-xl">🗑️</span>
           <span class="text-xs font-medium">ลบรายการ</span>
@@ -334,7 +347,7 @@
     <div class="flex items-center justify-between">
       <button onclick="switchPage('menu')" class="text-xs flex items-center gap-1 input-ui px-3 py-1.5 rounded-full"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> เมนู</button>
       <h2 class="font-bold text-base">จัดการกระเป๋าเงิน</h2>
-      <button onclick="openWalletModal()" class="text-xs btn-primary px-3 py-1.5 rounded-full font-medium">+ เพิ่มกระเป๋า</button>
+      <button id="walletsAddBtn" onclick="openWalletModal()" class="text-xs btn-primary px-3 py-1.5 rounded-full font-medium">+ เพิ่มกระเป๋า</button>
     </div>
     <div id="manageWalletsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
   </section>
@@ -429,7 +442,7 @@
     <div class="flex items-center justify-between">
       <button onclick="switchPage('menu')" class="text-xs flex items-center gap-1 input-ui px-3 py-1.5 rounded-full"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> เมนู</button>
       <h2 class="font-bold text-base">จัดการหมวดหมู่</h2>
-      <button onclick="openCategoryModal()" class="text-xs btn-primary px-3 py-1.5 rounded-full font-medium">+ เพิ่มหมวดหมู่</button>
+      <button id="catAddTopBtn" onclick="openCategoryModal()" class="text-xs btn-primary px-3 py-1.5 rounded-full font-medium">+ เพิ่มหมวดหมู่</button>
     </div>
     <div id="manageCategoriesList" class="space-y-4"></div>
   </section>
@@ -467,6 +480,7 @@
     debts: [], memos: [], budgets: []
   };
 
+  let isAdmin = false; // ค่าเริ่มต้นเป็นโหมดปกติ (แก้ไข/ลบไม่ได้)
   let currentPage = "dashboard";
   let txType = "expense";
   let selectedCategory = "";
@@ -486,6 +500,61 @@
     const d = new Date();
     return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   };
+
+  // --- ADMIN MODE ---
+  function requireAdmin() {
+    if (isAdmin) return true;
+    alert("กรุณาเข้าสู่โหมดแอดมินก่อน (กดปุ่ม 'แก้ไข' ในหน้าเมนู)");
+    return false;
+  }
+
+  function onClickAdminToggle() {
+    if (isAdmin) {
+      isAdmin = false;
+      updateAdminUI();
+      refreshAllUI();
+      return;
+    }
+    openModal("ยืนยันเข้าสู่โหมดแอดมิน", `
+      <div class="space-y-4 text-sm">
+        <p class="text-muted">คุณต้องการเปิดใช้ <b>โหมดแอดมิน</b> เพื่อแก้ไขหรือลบข้อมูลรายการ, กระเป๋าเงิน และหมวดหมู่ใช่หรือไม่?</p>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl input-ui font-semibold">ยกเลิก</button>
+          <button type="button" onclick="confirmEnableAdmin()" class="flex-1 py-2.5 rounded-xl btn-primary font-semibold">ยืนยัน</button>
+        </div>
+      </div>
+    `);
+  }
+
+  function confirmEnableAdmin() {
+    isAdmin = true;
+    closeModal();
+    updateAdminUI();
+    refreshAllUI();
+  }
+
+  function updateAdminUI() {
+    document.getElementById("adminBadge").classList.toggle("hidden", !isAdmin);
+    document.getElementById("adminQuickTools").classList.toggle("hidden", !isAdmin);
+    document.getElementById("dashAddWalletBtn").classList.toggle("hidden", !isAdmin);
+    const walletsAddBtn = document.getElementById("walletsAddBtn");
+    if (walletsAddBtn) walletsAddBtn.classList.toggle("hidden", !isAdmin);
+    const catAddTopBtn = document.getElementById("catAddTopBtn");
+    if (catAddTopBtn) catAddTopBtn.classList.toggle("hidden", !isAdmin);
+
+    const desc = document.getElementById("adminStatusDesc");
+    const btn = document.getElementById("adminToggleBtn");
+    if (isAdmin) {
+      desc.textContent = "โหมดแอดมินเปิดอยู่: สามารถแก้ไขและลบข้อมูลได้ทั้งหมด";
+      btn.className = "px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 bg-exp-soft";
+      btn.innerHTML = `<i data-lucide="lock" class="w-4 h-4"></i> <span>ออกจากแอดมิน</span>`;
+    } else {
+      desc.textContent = "โหมดทั่วไป: ซ่อนปุ่มแก้ไขและลบทั้งหมดเพื่อป้องกันการกดผิด";
+      btn.className = "px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 btn-primary";
+      btn.innerHTML = `<i data-lucide="shield" class="w-4 h-4"></i> <span>แก้ไข</span>`;
+    }
+    lucide.createIcons();
+  }
 
   function toggleTheme() {
     const next = document.body.getAttribute("data-theme") === "dark" ? "warm" : "dark";
@@ -554,7 +623,7 @@
     }
   }
 
-  // --- DATE RANGE (จ.-อา. สำหรับรายสัปดาห์) ---
+  // --- DATE RANGE ---
   function getWeekRange(dateObj) {
     const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
     const day = d.getDay();
@@ -591,7 +660,6 @@
   }
   function goToday() { anchorDate = new Date(); renderFilterBar(); renderDashboard(); renderHistory(); }
 
-  // แก้บั๊กเด้งลงมา: เลื่อนเฉพาะแนวนอนภายใน #periodScroller เท่านั้น ไม่ใช้ scrollIntoView
   function centerActivePill(scroller, activeEl) {
     if (!scroller || !activeEl) return;
     requestAnimationFrame(() => {
@@ -751,10 +819,11 @@
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
     });
 
+    // ซ่อนปุ่มดินสอแก้ไขบนกระเป๋าหากไม่ได้อยู่ในโหมดแอดมิน
     document.getElementById("walletsGrid").innerHTML = walletBalances.map(w => `
       <div class="rounded-2xl p-3.5 relative border transition hover:scale-[1.01]" style="background: ${w.color || '#fde68a'}44; border-color: ${w.color || '#fde68a'};">
-        <button onclick='openWalletModal(${JSON.stringify(w).replace(/'/g, "&#39;")})' class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/80 text-gray-700 flex items-center justify-center"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-        <div class="flex items-center gap-2.5 mb-2">${renderIconOrImg(w.image, "👛", "w-9 h-9")}<span class="font-semibold text-sm truncate pr-6">${w.name}</span></div>
+        ${isAdmin ? `<button onclick='openWalletModal(${JSON.stringify(w).replace(/'/g, "&#39;")})' class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/80 text-gray-700 flex items-center justify-center"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ""}
+        <div class="flex items-center gap-2.5 mb-2">${renderIconOrImg(w.image, "👛", "w-9 h-9")}<span class="font-semibold text-sm truncate ${isAdmin ? 'pr-6' : ''}">${w.name}</span></div>
         <p class="text-lg font-bold">${fmt(w.balance)}</p>
       </div>
     `).join("");
@@ -792,12 +861,14 @@
             <p class="text-[11px] text-muted">ยอดเริ่มต้น ${fmt(w.initial_balance)} · คงเหลือ <b class="text-inc">${fmt(w.balance)}</b></p>
           </div>
         </div>
-        <div class="flex gap-1.5 shrink-0">
-          <button onclick='openWalletModal(${JSON.stringify(w).replace(/'/g,"&#39;")})' class="px-2.5 py-1.5 rounded-lg text-xs input-ui">แก้</button>
-          <button onclick="deleteWalletModal('${w.id}')" class="px-2.5 py-1.5 rounded-lg text-xs bg-exp-soft">ลบ</button>
-        </div>
+        ${isAdmin ? `
+          <div class="flex gap-1.5 shrink-0">
+            <button onclick='openWalletModal(${JSON.stringify(w).replace(/'/g,"&#39;")})' class="px-2.5 py-1.5 rounded-lg text-xs input-ui">แก้</button>
+            <button onclick="deleteWalletModal('${w.id}')" class="px-2.5 py-1.5 rounded-lg text-xs bg-exp-soft">ลบ</button>
+          </div>
+        ` : ""}
       </div>
-    `).join("") : `<div class="card rounded-2xl p-6 text-center text-muted text-sm col-span-full">ยังไม่มีกระเป๋าเงิน กด "+ เพิ่มกระเป๋า" ได้เลย</div>`;
+    `).join("") : `<div class="card rounded-2xl p-6 text-center text-muted text-sm col-span-full">ยังไม่มีกระเป๋าเงิน</div>`;
   }
 
   // --- ADD TRANSACTION ---
@@ -827,12 +898,12 @@
         ${renderIconOrImg(c.image, c.emoji || "📌", "w-10 h-10")}
         <span class="text-xs font-medium leading-tight text-center line-clamp-1">${c.name}</span>
       </button>
-    `).join("") + `
+    `).join("") + (isAdmin ? `
       <button type="button" onclick="openCategoryModal(null, '${txType}')" class="p-2.5 rounded-2xl border border-dashed flex flex-col items-center justify-center gap-1 text-muted hover:opacity-80" style="border-color: var(--border);">
         <span class="w-10 h-10 rounded-xl flex items-center justify-center text-xl">+</span>
         <span class="text-xs font-medium">ใหม่</span>
       </button>
-    `;
+    ` : "");
   }
   function selectCategory(name) { selectedCategory = name; renderCategoryGrid(); }
 
@@ -856,7 +927,7 @@
     }
   }
 
-  // --- HISTORY ---
+  // --- HISTORY (ซ่อนปุ่มถังขยะลบในโหมดปกติ) ---
   function renderHistory() {
     const list = getFilteredTransactions();
     const wrap = document.getElementById("historyList");
@@ -877,14 +948,17 @@
           </div>
           <div class="text-right shrink-0 flex items-center gap-2">
             <span class="font-bold text-sm ${cls}">${sign}${fmt(t.amount)}</span>
-            <button onclick="deleteTx('${t.id}')" class="w-7 h-7 rounded-lg bg-exp-soft flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            ${isAdmin ? `<button onclick="deleteTx('${t.id}')" class="w-7 h-7 rounded-lg bg-exp-soft flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ""}
           </div>
         </div>
       `;
     }).join("");
     lucide.createIcons();
   }
-  async function deleteTx(id) { if (confirm("ต้องการลบรายการนี้ใช่หรือไม่?")) await apiPost({ action: "deleteTransaction", id }); }
+  async function deleteTx(id) {
+    if (!requireAdmin()) return;
+    if (confirm("ต้องการลบรายการนี้ใช่หรือไม่?")) await apiPost({ action: "deleteTransaction", id });
+  }
 
   // --- SUB-PAGES ---
   function renderSavings() {
@@ -895,7 +969,7 @@
         <div class="card rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2.5">${renderIconOrImg(s.image, "🐷", "w-10 h-10")}<div><p class="font-bold text-sm">${s.name}</p><p class="text-[11px] text-muted">เป้าหมาย ${fmt(s.goal)}</p></div></div>
-            <button onclick="deleteSaving('${s.id}')" class="text-xs text-exp">ลบ</button>
+            ${isAdmin ? `<button onclick="deleteSaving('${s.id}')" class="text-xs text-exp">ลบ</button>` : ""}
           </div>
           <div class="flex justify-between text-xs"><span class="font-bold text-inc">${fmt(s.current)}</span><span>${pct.toFixed(0)}%</span></div>
           <div class="w-full h-2.5 rounded-full overflow-hidden" style="background: var(--surface-2);"><div class="h-full" style="width:${pct}%; background: ${s.color || '#10b981'}"></div></div>
@@ -912,7 +986,7 @@
     if (!amt || amt <= 0) return;
     apiPost({ action: "saveSaving", data: { ...s, current: Math.max(0, Number(s.current) + sign * amt) } });
   }
-  async function deleteSaving(id) { if (confirm("ลบกระปุกนี้?")) await apiPost({ action: "deleteSaving", id }); }
+  async function deleteSaving(id) { if (!requireAdmin()) return; if (confirm("ลบกระปุกนี้?")) await apiPost({ action: "deleteSaving", id }); }
 
   function renderRecurring() {
     document.getElementById("recurringList").innerHTML = state.recurring.length ? state.recurring.map(r => {
@@ -926,7 +1000,7 @@
           <div class="flex items-center gap-2 shrink-0">
             <span class="font-bold text-sm ${r.type === 'income' ? 'text-inc' : 'text-exp'}">${fmt(r.amount)}</span>
             <button onclick='runRecurringNow(${JSON.stringify(r).replace(/'/g,"&#39;")})' class="btn-primary px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">บันทึกทันที</button>
-            <button onclick="deleteRecurring('${r.id}')" class="text-xs text-exp px-1">ลบ</button>
+            ${isAdmin ? `<button onclick="deleteRecurring('${r.id}')" class="text-xs text-exp px-1">ลบ</button>` : ""}
           </div>
         </div>
       `;
@@ -936,7 +1010,7 @@
     await apiPost({ action: "addTransaction", data: { date: todayISO(), time: nowTime(), type: r.type, category: r.category, amount: r.amount, from_wallet: r.type === "expense" ? r.wallet : "", to_wallet: r.type === "income" ? r.wallet : "", note: r.name + " (รายการประจำ)" }});
     alert("บันทึกลงบัญชีเรียบร้อย!");
   }
-  async function deleteRecurring(id) { if (confirm("ลบรายการประจำนี้?")) await apiPost({ action: "deleteRecurring", id }); }
+  async function deleteRecurring(id) { if (!requireAdmin()) return; if (confirm("ลบรายการประจำนี้?")) await apiPost({ action: "deleteRecurring", id }); }
 
   function renderInstallments() {
     document.getElementById("installmentsList").innerHTML = state.installments.length ? state.installments.map(x => {
@@ -946,7 +1020,7 @@
         <div class="card rounded-2xl p-4 space-y-2.5">
           <div class="flex justify-between items-start">
             <div><p class="font-bold text-sm">${x.name}</p><p class="text-[11px] text-muted">งวดละ ${fmt(x.per_term)} · ครบกำหนดวันที่ ${x.due_day || '-'}</p></div>
-            <button onclick="deleteInstallment('${x.id}')" class="text-xs text-exp">ลบ</button>
+            ${isAdmin ? `<button onclick="deleteInstallment('${x.id}')" class="text-xs text-exp">ลบ</button>` : ""}
           </div>
           <div class="flex justify-between text-xs"><span>จ่ายแล้ว ${x.paid_terms}/${x.total_terms} งวด</span><span class="font-bold text-exp">เหลือ ${fmt(remain)}</span></div>
           <div class="w-full h-2.5 rounded-full overflow-hidden" style="background: var(--surface-2);"><div class="h-full" style="width:${pct}%; background: var(--primary);"></div></div>
@@ -956,7 +1030,7 @@
     }).join("") : `<div class="card rounded-2xl p-6 text-center text-muted text-sm">ยังไม่มีรายการผ่อนชำระ</div>`;
   }
   async function payInstallment(x) { await apiPost({ action: "saveInstallment", data: { ...x, paid_terms: Number(x.paid_terms) + 1 } }); }
-  async function deleteInstallment(id) { if (confirm("ลบรายการผ่อนนี้?")) await apiPost({ action: "deleteInstallment", id }); }
+  async function deleteInstallment(id) { if (!requireAdmin()) return; if (confirm("ลบรายการผ่อนนี้?")) await apiPost({ action: "deleteInstallment", id }); }
 
   function setDebtTab(tab) { debtTab = tab; renderDebts(); }
   function renderDebts() {
@@ -974,20 +1048,20 @@
         <div class="flex items-center gap-2">
           <span class="font-bold text-sm ${d.kind === 'ให้ยืม' ? 'text-inc' : 'text-exp'}">${fmt(d.amount)}</span>
           ${d.status !== "คืนแล้ว" ? `<button onclick='markDebtReturned(${JSON.stringify(d).replace(/'/g,"&#39;")})' class="px-2.5 py-1 rounded-lg text-[11px] bg-inc-soft font-semibold">คืนแล้ว</button>` : ""}
-          <button onclick="deleteDebt('${d.id}')" class="text-xs text-exp">ลบ</button>
+          ${isAdmin ? `<button onclick="deleteDebt('${d.id}')" class="text-xs text-exp">ลบ</button>` : ""}
         </div>
       </div>
     `).join("") : `<div class="card rounded-2xl p-6 text-center text-muted text-sm">ไม่มีรายการ${debtTab}</div>`;
   }
   async function markDebtReturned(d) { await apiPost({ action: "saveDebt", data: { ...d, status: "คืนแล้ว" } }); }
-  async function deleteDebt(id) { if (confirm("ลบรายการนี้?")) await apiPost({ action: "deleteDebt", id }); }
+  async function deleteDebt(id) { if (!requireAdmin()) return; if (confirm("ลบรายการนี้?")) await apiPost({ action: "deleteDebt", id }); }
 
   function renderMemos() {
     const sorted = [...state.memos].sort((a, b) => b.date.localeCompare(a.date));
     document.getElementById("memosList").innerHTML = sorted.length ? sorted.map(m => `
       <div class="card rounded-2xl p-3.5 flex justify-between gap-3">
         <div><p class="text-[11px] text-muted mb-1">${m.date}</p><p class="text-sm whitespace-pre-wrap">${m.text}</p></div>
-        <button onclick="deleteMemo('${m.id}')" class="text-xs text-exp shrink-0">ลบ</button>
+        ${isAdmin ? `<button onclick="deleteMemo('${m.id}')" class="text-xs text-exp shrink-0">ลบ</button>` : ""}
       </div>
     `).join("") : `<div class="card rounded-2xl p-6 text-center text-muted text-sm">ยังไม่มีบันทึกช่วยจำ</div>`;
   }
@@ -995,7 +1069,7 @@
     e.preventDefault();
     if (await apiPost({ action: "saveMemo", data: { date: document.getElementById("memoDate").value, text: document.getElementById("memoText").value.trim() } })) document.getElementById("memoText").value = "";
   }
-  async function deleteMemo(id) { if (confirm("ลบบันทึกนี้?")) await apiPost({ action: "deleteMemo", id }); }
+  async function deleteMemo(id) { if (!requireAdmin()) return; if (confirm("ลบบันทึกนี้?")) await apiPost({ action: "deleteMemo", id }); }
 
   function renderBudgets() {
     const bObj = state.budgets.find(b => b.name === "รวมทั้งหมด") || { amount: 10000 };
@@ -1026,7 +1100,7 @@
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold px-3 py-1 rounded-full ${g.badgeClass}">${g.label} (${items.length})</span>
-            <button onclick="openCategoryModal(null, '${g.key}')" class="text-xs text-muted hover:underline">+ เพิ่ม${g.label}</button>
+            ${isAdmin ? `<button onclick="openCategoryModal(null, '${g.key}')" class="text-xs text-muted hover:underline">+ เพิ่ม${g.label}</button>` : ""}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             ${items.length ? items.map(c => `
@@ -1035,10 +1109,12 @@
                   ${renderIconOrImg(c.image, c.emoji, "w-9 h-9")}
                   <div class="min-w-0"><p class="font-semibold text-sm truncate">${c.name}</p></div>
                 </div>
-                <div class="flex gap-1.5 shrink-0">
-                  <button onclick='openCategoryModal(${JSON.stringify(c).replace(/'/g,"&#39;")})' class="px-2 py-1 rounded-lg text-xs input-ui">แก้</button>
-                  <button onclick="deleteCategory('${c.id}')" class="px-2 py-1 rounded-lg text-xs bg-exp-soft">ลบ</button>
-                </div>
+                ${isAdmin ? `
+                  <div class="flex gap-1.5 shrink-0">
+                    <button onclick='openCategoryModal(${JSON.stringify(c).replace(/'/g,"&#39;")})' class="px-2 py-1 rounded-lg text-xs input-ui">แก้</button>
+                    <button onclick="deleteCategory('${c.id}')" class="px-2 py-1 rounded-lg text-xs bg-exp-soft">ลบ</button>
+                  </div>
+                ` : ""}
               </div>
             `).join("") : `<p class="text-xs text-muted px-2">ยังไม่มีหมวดหมู่${g.label}</p>`}
           </div>
@@ -1046,7 +1122,7 @@
       `;
     }).join("");
   }
-  async function deleteCategory(id) { if (confirm("ลบหมวดหมู่นี้?")) await apiPost({ action: "deleteCategory", id }); }
+  async function deleteCategory(id) { if (!requireAdmin()) return; if (confirm("ลบหมวดหมู่นี้?")) await apiPost({ action: "deleteCategory", id }); }
 
   // --- MODALS ---
   function openModal(title, html) {
@@ -1058,6 +1134,7 @@
   function closeModal() { document.getElementById("appModal").classList.add("hidden"); }
 
   function openWalletModal(w = null) {
+    if (!requireAdmin()) return;
     openModal(w ? "แก้ไขกระเป๋าเงิน" : "เพิ่มกระเป๋าเงิน", `
       <form onsubmit="submitWalletModal(event, '${w ? w.id : ''}')" class="space-y-3 text-sm">
         <div><label class="text-xs text-muted">ชื่อกระเป๋า</label><input id="mwName" required value="${w ? w.name : ''}" class="input-ui w-full px-3 py-2 rounded-xl" /></div>
@@ -1072,9 +1149,10 @@
     `);
   }
   async function submitWalletModal(e, id) { e.preventDefault(); if (await apiPost({ action: "saveWallet", data: { id, name: mwName.value.trim(), initial_balance: Number(mwInit.value), color: mwColor.value, image: mwImage.value.trim() } })) closeModal(); }
-  async function deleteWalletModal(id) { if (confirm("ลบกระเป๋าเงินนี้?") && await apiPost({ action: "deleteWallet", id })) closeModal(); }
+  async function deleteWalletModal(id) { if (!requireAdmin()) return; if (confirm("ลบกระเป๋าเงินนี้?") && await apiPost({ action: "deleteWallet", id })) closeModal(); }
 
   function openCategoryModal(c = null, defaultType = "expense") {
+    if (!requireAdmin()) return;
     const t = c ? c.type : defaultType;
     openModal(c ? "แก้ไขหมวดหมู่" : "เพิ่มหมวดหมู่ใหม่", `
       <form onsubmit="submitCategoryModal(event, '${c ? c.id : ''}')" class="space-y-3 text-sm">
@@ -1192,6 +1270,7 @@
   }
 
   function refreshAllUI() {
+    updateAdminUI();
     populateFilterDropdowns();
     renderFilterBar();
     renderDashboard();
