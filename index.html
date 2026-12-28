@@ -76,7 +76,8 @@
     .bg-exp-soft { background: var(--exp-bg); color: var(--exp); }
     .bg-trf-soft { background: var(--trf-bg); color: var(--trf); }
     .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     .nav-active { color: var(--primary); font-weight: 600; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -176,7 +177,7 @@
         </button>
       </div>
 
-      <!-- 4 การ์ดสรุปหลัก (แยก กระเป๋า กับ เงินออม ชัดเจน) -->
+      <!-- 4 การ์ดสรุปหลัก -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="p-3.5 rounded-2xl border" style="background: var(--inc-bg); border-color: transparent;">
           <p class="text-[11px] font-medium opacity-80">รายรับ (ช่วงที่เลือก)</p>
@@ -505,7 +506,7 @@
   <div class="card w-full max-w-md rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
     <div class="flex items-center justify-between">
       <h3 id="modalTitle" class="font-bold text-base"></h3>
-      <button onclick="closeModal()" class="w-8 h-8 rounded-full input-ui flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      <button id="modalCloseBtn" onclick="closeModal()" class="w-8 h-8 rounded-full input-ui flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
     </div>
     <div id="modalBody"></div>
   </div>
@@ -524,6 +525,7 @@
   };
 
   let isAdmin = false;
+  let isSubmittingTx = false;
   let filterPanelOpen = true;
   let currentPage = "dashboard";
   let txType = "expense";
@@ -624,7 +626,12 @@
   function saveCache() { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); }
   function loadCache() {
     const raw = localStorage.getItem(CACHE_KEY);
-    if (raw) { try { state = { ...state, ...JSON.parse(raw) }; } catch {} }
+    if (raw) {
+      try {
+        state = { ...state, ...JSON.parse(raw) };
+        setSyncStatus("แสดงข้อมูลแคช · กำลังอัปเดต...");
+      } catch {}
+    }
   }
   function setSyncStatus(txt, spin = false) {
     document.getElementById("syncStatus").textContent = txt;
@@ -649,15 +656,15 @@
         return true;
       } else {
         setSyncStatus("ผิดพลาด: " + (json.message || ""));
-        alert(json.message || "เกิดข้อผิดพลาด");
+        return false;
       }
     } catch (e) {
       setSyncStatus("ออฟไลน์ (ใช้แคช)");
+      return false;
     } finally {
       const icon = document.getElementById("syncIcon");
       if (icon) icon.classList.remove("animate-spin");
     }
-    return false;
   }
 
   async function syncData(manual = false) {
@@ -672,7 +679,7 @@
         refreshAllUI();
       }
     } catch {
-      setSyncStatus("ออฟไลน์");
+      setSyncStatus("ออฟไลน์ (ใช้แคช)");
     } finally {
       const icon = document.getElementById("syncIcon");
       if (icon) icon.classList.remove("animate-spin");
@@ -1005,9 +1012,12 @@
   }
   function selectCategory(name) { selectedCategory = String(name || "").trim(); renderCategoryGrid(); }
 
+  // ป้องกันการกดซ้ำ + เด้งป๊อปอัปทันที (กำลังลงรายการ -> สำเร็จแล้ว)
   async function submitTransaction(e) {
     e.preventDefault();
+    if (isSubmittingTx) return;
     if (!selectedCategory) return alert("กรุณาเลือกหมวดหมู่");
+
     const amtNum = parseFloat(String(document.getElementById("txAmount").value).replace(/,/g, ""));
     if (!Number.isFinite(amtNum) || amtNum <= 0) return alert("กรุณากรอกจำนวนเงินให้ถูกต้อง");
 
@@ -1021,8 +1031,46 @@
       to_wallet: txType === "transfer" ? document.getElementById("txToWallet").value : (txType === "income" ? document.getElementById("txWalletSingle").value : ""),
       note: document.getElementById("txNote").value.trim()
     };
-    if (await apiPost({ action: "addTransaction", data })) {
-      const cat = getCategoryObj(data.category);
+
+    const cat = getCategoryObj(data.category);
+    const submitBtn = document.getElementById("txSubmitBtn");
+    const closeBtn = document.getElementById("modalCloseBtn");
+    const colorCls = data.type === 'income' ? 'text-inc' : data.type === 'expense' ? 'text-exp' : 'text-trf';
+    const sign = data.type === 'income' ? '+' : data.type === 'expense' ? '-' : '';
+
+    // 1. ล็อกปุ่มทันที + เด้งป๊อปอัปสถานะ "กำลังลงรายการ..."
+    isSubmittingTx = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = "กำลังบันทึก...";
+    if (closeBtn) closeBtn.classList.add("invisible");
+
+    openModal("กำลังลงรายการ...", `
+      <div class="text-center space-y-4 py-2">
+        <div class="flex justify-center">
+          ${renderIconOrImg(cat.image, cat.emoji || "📌", "w-24 h-24")}
+        </div>
+        <div>
+          <p class="font-bold text-lg">${cat.name}</p>
+          <p class="text-3xl font-bold ${colorCls} mt-1">${sign}${fmt(data.amount)}</p>
+          ${data.note ? `<p class="text-xs text-muted mt-1">${data.note}</p>` : ''}
+        </div>
+        <div class="pt-2 flex items-center justify-center gap-2 text-sm text-muted">
+          <i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>
+          <span>กำลังบันทึกลง Google Sheets...</span>
+        </div>
+      </div>
+    `);
+
+    // 2. ส่งข้อมูลไป Google Sheets
+    const ok = await apiPost({ action: "addTransaction", data });
+
+    // 3. ปลดล็อกปุ่มและอัปเดตป๊อปอัปตามผลลัพธ์
+    isSubmittingTx = false;
+    submitBtn.disabled = false;
+    submitBtn.textContent = "บันทึกรายการ";
+    if (closeBtn) closeBtn.classList.remove("invisible");
+
+    if (ok) {
       document.getElementById("txAmount").value = "";
       document.getElementById("txNote").value = "";
       openModal("สำเร็จแล้ว", `
@@ -1032,14 +1080,19 @@
           </div>
           <div>
             <p class="font-bold text-lg">${cat.name}</p>
-            <p class="text-3xl font-bold ${data.type === 'income' ? 'text-inc' : data.type === 'expense' ? 'text-exp' : 'text-trf'} mt-1">
-              ${data.type === 'income' ? '+' : data.type === 'expense' ? '-' : ''}${fmt(data.amount)}
-            </p>
+            <p class="text-3xl font-bold ${colorCls} mt-1">${sign}${fmt(data.amount)}</p>
             ${data.note ? `<p class="text-xs text-muted mt-1">${data.note}</p>` : ''}
           </div>
           <div class="pt-2">
             <button type="button" onclick="closeModal()" class="w-full py-3 rounded-xl btn-primary text-sm font-semibold">ถัดไป</button>
           </div>
+        </div>
+      `);
+    } else {
+      openModal("บันทึกไม่สำเร็จ", `
+        <div class="text-center space-y-4 py-2">
+          <p class="text-sm text-exp font-medium">ไม่สามารถเชื่อมต่อหรือบันทึกลง Google Sheets ได้ กรุณาลองใหม่อีกครั้ง</p>
+          <button type="button" onclick="closeModal()" class="w-full py-3 rounded-xl input-ui text-sm font-semibold">ปิด</button>
         </div>
       `);
     }
@@ -1408,10 +1461,10 @@
     document.getElementById("themeIcon").setAttribute("data-lucide", savedTheme === "dark" ? "sun" : "moon");
     filterPanelOpen = localStorage.getItem("pf_filter_open") !== "0";
     document.getElementById("memoDate").value = todayISO();
-    loadCache();
+    loadCache();           // แสดงข้อมูลจากแคชทันที
     setTxType("expense");
     switchPage("dashboard");
-    syncData();
+    setTimeout(() => syncData(), 50); // ดึงข้อมูลล่าสุดเบื้องหลังไม่บล็อกการเปิดเว็บ
   })();
 </script>
 </body>
