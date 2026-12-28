@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>รายรับ-รายจ่ายส่วนตัว</title>
+
+  <!-- รูปปก / ไอคอนหน้าจอโฮมมือถือ / พรีวิวแชท -->
+  <link rel="icon" type="image/png" href="https://i.ibb.co/W45K6TFS/image.png">
+  <link rel="shortcut icon" type="image/png" href="https://i.ibb.co/W45K6TFS/image.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://i.ibb.co/W45K6TFS/image.png">
+  <link rel="apple-touch-icon-precomposed" href="https://i.ibb.co/W45K6TFS/image.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="รายรับ-รายจ่าย">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#f59e0b">
+  <meta property="og:title" content="รายรับ-รายจ่ายส่วนตัว">
+  <meta property="og:image" content="https://i.ibb.co/W45K6TFS/image.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg: #fdfaf6;
+      --surface: #ffffff;
+      --surface-2: #f5efe6;
+      --border: #ebe2d5;
+      --text: #1f2937;
+      --text-muted: #6b7280;
+      --primary: #f59e0b;
+      --accent: #ff7e67;
+      --secondary: #4a9e86;
+      --inc: #16a34a;
+      --inc-bg: rgba(22, 163, 74, 0.12);
+      --exp: #ef4444;
+      --exp-bg: rgba(239, 68, 68, 0.12);
+      --trf: #eab308;
+      --trf-bg: rgba(234, 179, 8, 0.14);
+      --shadow: 0 4px 20px rgba(31, 41, 55, 0.05);
+    }
+
+    body[data-theme="dark"] {
+      --bg: #0b0f19;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263348;
+      --text: #f3f4f6;
+      --text-muted: #94a3b8;
+      --primary: #10b981;
+      --accent: #38bdf8;
+      --secondary: #38bdf8;
+      --inc: #22c55e;
+      --inc-bg: rgba(34, 197, 94, 0.14);
+      --exp: #f43f5e;
+      --exp-bg: rgba(244, 63, 94, 0.14);
+      --trf: #facc15;
+      --trf-bg: rgba(250, 204, 21, 0.14);
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); transition: background 0.25s, color 0.25s; }
+    .card { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .input-ui { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); transition: 0.2s; }
+    .input-ui:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18); }
+    .text-muted { color: var(--text-muted); }
+    .text-inc { color: var(--inc); }
+    .text-exp { color: var(--exp); }
+    .text-trf { color: var(--trf); }
+    .bg-inc-soft { background: var(--inc-bg); color: var(--inc); }
+    .bg-exp-soft { background: var(--exp-bg); color: var(--exp); }
+    .bg-trf-soft { background: var(--trf-bg); color: var(--trf); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .nav-active { color: var(--primary); font-weight: 600; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .cat-card-active { border-color: var(--primary) !important; background: color-mix(in srgb, var(--primary) 12%, var(--surface)) !important; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(245,158,11,0.18); }
+    @media (max-width: 767px) { body { padding-bottom: 5.5rem; } }
+  </style>
+</head>
+<body data-theme="warm">
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzOvkIPSmSpQkgDgwui-Ze-40-HIyiQgeWFKIDC-GFIJpNINpIqpC62cHTXSZ-RTjuq/exec";
+</script>
+
+<!-- TOP HEADER -->
+<header class="sticky top-0 z-30 border-b backdrop-blur-md" style="background: color-mix(in srgb, var(--surface) 88%, transparent); border-color: var(--border);">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchPage('dashboard')">
+      <img src="https://i.ibb.co/W45K6TFS/image.png" alt="Logo" class="w-9 h-9 rounded-xl object-cover shadow-sm" />
+      <div>
+        <div class="flex items-center gap-1.5">
+          <h1 class="font-bold text-sm sm:text-base leading-tight">รายรับ-รายจ่าย</h1>
+          <span id="adminBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-inc-soft">แอดมิน</span>
+        </div>
+        <p id="syncStatus" class="text-[11px] text-muted leading-tight">พร้อมใช้งาน</p>
+      </div>
+    </div>
+
+    <!-- Desktop Nav -->
+    <nav class="hidden md:flex items-center gap-1 p-1 rounded-xl" style="background: var(--surface-2); border: 1px solid var(--border);">
+      <button onclick="switchPage('dashboard')" data-nav="dashboard" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm flex items-center gap-1.5"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> แดชบอร์ด</button>
+      <button onclick="switchPage('add')" data-nav="add" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm flex items-center gap-1.5"><i data-lucide="plus-circle" class="w-4 h-4"></i> บันทึก</button>
+      <button onclick="switchPage('history')" data-nav="history" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm flex items-center gap-1.5"><i data-lucide="list" class="w-4 h-4"></i> ประวัติ</button>
+      <button onclick="switchPage('menu')" data-nav="menu" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm flex items-center gap-1.5"><i data-lucide="grid-2x2" class="w-4 h-4"></i> เมนู</button>
+    </nav>
+
+    <div class="flex items-center gap-1.5">
+      <button onclick="syncData(true)" title="ซิงค์ข้อมูล" class="w-9 h-9 rounded-xl flex items-center justify-center input-ui hover:opacity-80">
+        <i data-lucide="refresh-cw" id="syncIcon" class="w-4 h-4"></i>
+      </button>
+      <button onclick="toggleTheme()" title="สลับธีม" class="w-9 h-9 rounded-xl flex items-center justify-center input-ui hover:opacity-80">
+        <i data-lucide="moon" id="themeIcon" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 py-4 space-y-4">
+
+  <!-- COLLAPSIBLE DATE FILTER BAR -->
+  <div id="globalFilterBar" class="card rounded-2xl p-3 sm:p-3.5 space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="font-bold text-sm shrink-0">ช่วงเวลา</span>
+        <span id="filterRangeLabel" class="text-xs px-2.5 py-0.5 rounded-full font-medium truncate" style="background: var(--surface-2);">กำลังคำนวณ...</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="goToday()" class="text-xs font-medium px-2.5 py-1 rounded-lg input-ui hover:opacity-80">วันนี้</button>
+        <button onclick="toggleFilterPanel()" id="toggleFilterBtn" class="text-xs font-semibold px-2.5 py-1 rounded-lg btn-primary flex items-center gap-1">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span id="toggleFilterLabel">ซ่อน</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="filterPanelBody" class="space-y-2.5 pt-1 border-t" style="border-color: var(--border);">
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="globalWalletFilter" onchange="onFilterChange()" class="input-ui px-3 py-1.5 rounded-full text-xs font-medium">
+          <option value="all">ทุกกระเป๋า</option>
+        </select>
+        <select id="globalCategoryFilter" onchange="onFilterChange()" class="input-ui px-3 py-1.5 rounded-full text-xs font-medium">
+          <option value="all">ทุกหมวดหมู่</option>
+        </select>
+        <div class="inline-flex p-0.5 rounded-full" style="background: var(--surface-2); border: 1px solid var(--border);">
+          <button onclick="setPeriodMode('week')" data-pm="week" class="pm-btn px-3 py-1 rounded-full text-xs font-medium">รายสัปดาห์</button>
+          <button onclick="setPeriodMode('month')" data-pm="month" class="pm-btn px-3 py-1 rounded-full text-xs font-medium">รายเดือน</button>
+          <button onclick="setPeriodMode('year')" data-pm="year" class="pm-btn px-3 py-1 rounded-full text-xs font-medium">รายปี</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="shiftPeriod(-1)" class="w-8 h-8 rounded-full input-ui flex items-center justify-center shrink-0"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+        <div id="periodScroller" class="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-1"></div>
+        <button onclick="shiftPeriod(1)" class="w-8 h-8 rounded-full input-ui flex items-center justify-center shrink-0"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 1: DASHBOARD -->
+  <section id="page-dashboard" class="space-y-4">
+
+    <div class="card rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <span class="px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5" style="background: var(--surface-2);">
+          <i data-lucide="wallet" class="w-3.5 h-3.5"></i> <span id="dashWalletTitle">ทั้งหมด</span>
+        </span>
+        <button onclick="quickTransfer()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-trf-soft flex items-center gap-1.5">
+          <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> โอนย้าย
+        </button>
+      </div>
+
+      <!-- 4 การ์ดสรุปหลัก (แยก กระเป๋า กับ เงินออม ชัดเจน) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-3.5 rounded-2xl border" style="background: var(--inc-bg); border-color: transparent;">
+          <p class="text-[11px] font-medium opacity-80">รายรับ (ช่วงที่เลือก)</p>
+          <p id="kpiIncome" class="text-xl sm:text-2xl font-bold text-inc mt-0.5">฿0</p>
+        </div>
+        <div class="p-3.5 rounded-2xl border" style="background: var(--exp-bg); border-color: transparent;">
+          <p class="text-[11px] font-medium opacity-80">รายจ่าย (ช่วงที่เลือก)</p>
+          <p id="kpiExpense" class="text-xl sm:text-2xl font-bold text-exp mt-0.5">฿0</p>
+        </div>
+        <div class="p-3.5 rounded-2xl border" style="background: var(--surface-2); border-color: var(--border);">
+          <p class="text-[11px] font-medium text-muted">กระเป๋า (รวมทุกกระเป๋า)</p>
+          <p id="dashWalletsTotal" class="text-xl sm:text-2xl font-bold text-inc mt-0.5">฿0</p>
+        </div>
+        <div class="p-3.5 rounded-2xl border" style="background: var(--surface-2); border-color: var(--border);">
+          <p class="text-[11px] font-medium text-muted">เงินออม (กระปุกออมเงิน)</p>
+          <p id="dashSavingsTotal" class="text-xl sm:text-2xl font-bold text-inc mt-0.5">฿0</p>
+        </div>
+      </div>
+
+      <!-- แถบหนี้สินแยกย่อย -->
+      <div class="p-3 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs" style="background: var(--surface-2); border: 1px solid var(--border);">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-exp">หนี้สินรวม:</span>
+          <span id="dashLiabilities" class="font-bold text-sm text-exp">฿0</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-muted">
+          <span>ติดหนี้ (ขอยืม): <b id="dashDebtBorrow" class="text-exp">฿0</b></span>
+          <span>ผ่อนคงเหลือ: <b id="dashInstallments" class="text-exp">฿0</b></span>
+          <span>ให้เขายืม (รอรับคืน): <b id="dashDebtLend" class="text-inc">฿0</b></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- กราฟแนวโน้มรายวัน -->
+    <div class="card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-bold text-sm">กราฟสรุปรายรับ-รายจ่าย</h3>
+        <div class="inline-flex p-1 rounded-xl" style="background: var(--surface-2);">
+          <button onclick="setTrendMode('compare')" data-tm="compare" class="tm-btn px-3 py-1 rounded-lg text-xs font-medium">เทียบรับ-จ่าย</button>
+          <button onclick="setTrendMode('net')" data-tm="net" class="tm-btn px-3 py-1 rounded-lg text-xs font-medium">สุทธิ</button>
+          <button onclick="setTrendMode('expense')" data-tm="expense" class="tm-btn px-3 py-1 rounded-lg text-xs font-medium">รายจ่าย</button>
+        </div>
+      </div>
+      <div class="relative h-60"><canvas id="trendChart"></canvas></div>
+    </div>
+
+    <!-- กระเป๋าตังค์ของฉัน -->
+    <div class="space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm">กระเป๋าตังค์ของฉัน</h3>
+        <button id="dashAddWalletBtn" onclick="openWalletModal()" class="hidden text-xs font-semibold px-3 py-1.5 rounded-full btn-primary flex items-center gap-1">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> เพิ่มกระเป๋า
+        </button>
+      </div>
+      <div id="walletsGrid" class="grid grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+
+    <!-- กราฟคู่ -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="card rounded-2xl p-4 sm:p-5">
+        <h3 class="font-bold text-sm mb-3">สัดส่วนรายจ่ายตามหมวดหมู่</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+          <div class="relative h-44 flex items-center justify-center"><canvas id="expenseDoughnut"></canvas></div>
+          <div id="expenseLegend" class="space-y-1.5 text-xs"></div>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl p-4 sm:p-5">
+        <h3 class="font-bold text-sm mb-3">สัดส่วนเงินคงเหลือ (กระเป๋า+ออม)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+          <div class="relative h-44 flex items-center justify-center"><canvas id="assetDoughnut"></canvas></div>
+          <div id="assetLegend" class="space-y-1.5 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: ADD TRANSACTION -->
+  <section id="page-add" class="hidden space-y-4">
+    <div class="card rounded-2xl p-4 sm:p-6 space-y-5">
+      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl" style="background: var(--surface-2);">
+        <button type="button" onclick="setTxType('expense')" data-tt="expense" class="tt-btn py-2.5 rounded-lg text-sm font-semibold">รายจ่าย</button>
+        <button type="button" onclick="setTxType('income')" data-tt="income" class="tt-btn py-2.5 rounded-lg text-sm font-semibold">รายรับ</button>
+        <button type="button" onclick="setTxType('transfer')" data-tt="transfer" class="tt-btn py-2.5 rounded-lg text-sm font-semibold">โอนย้าย</button>
+      </div>
+
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-muted">เลือกหมวดหมู่</span>
+          <span id="selectedCatBadge" class="text-xs font-semibold px-3 py-1 rounded-full" style="background: var(--surface-2);">ยังไม่ได้เลือก</span>
+        </div>
+        <div id="categoryGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+      </div>
+
+      <form id="txForm" onsubmit="submitTransaction(event)" class="space-y-3.5 pt-3 border-t" style="border-color: var(--border);">
+        <div id="walletSingleWrap">
+          <label class="block text-xs text-muted mb-1">กระเป๋าเงิน</label>
+          <select id="txWalletSingle" class="input-ui w-full px-3.5 py-2.5 rounded-xl text-sm font-medium"></select>
+        </div>
+
+        <div id="walletTransferWrap" class="hidden grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-muted mb-1">จากกระเป๋า</label>
+            <select id="txFromWallet" class="input-ui w-full px-3.5 py-2.5 rounded-xl text-sm font-medium"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1">ไปกระเป๋า</label>
+            <select id="txToWallet" class="input-ui w-full px-3.5 py-2.5 rounded-xl text-sm font-medium"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-muted mb-1">จำนวนเงิน (บาท)</label>
+          <input type="number" id="txAmount" step="0.01" min="0.01" required placeholder="0.00" class="input-ui w-full px-4 py-3.5 rounded-xl text-2xl font-bold" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-muted mb-1">หมายเหตุ (ไม่บังคับ)</label>
+          <input type="text" id="txNote" placeholder="เช่น ค่าอาหารกลางวัน..." class="input-ui w-full px-4 py-2.5 rounded-xl text-sm" />
+        </div>
+
+        <button type="submit" id="txSubmitBtn" class="w-full py-3.5 rounded-xl font-semibold text-white text-base shadow-sm btn-primary">บันทึกรายการ</button>
+        <p class="text-[11px] text-center text-muted">ระบบจะบันทึกวันที่และเวลาปัจจุบันลง Google Sheets ให้อัตโนมัติ</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- PAGE 3: HISTORY -->
+  <section id="page-history" class="hidden space-y-3">
+    <div id="historyList" class="space-y-2.5"></div>
+  </section>
+
+  <!-- PAGE 4: MENU HUB -->
+  <section id="page-menu" class="hidden space-y-4">
+    <div class="card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-base">แก้ไขและจัดการข้อมูล</h2>
+          <p id="adminStatusDesc" class="text-xs text-muted">โหมดทั่วไป: ซ่อนปุ่มแก้ไขและลบทั้งหมดเพื่อป้องกันการกดผิด</p>
+        </div>
+        <button id="adminToggleBtn" onclick="onClickAdminToggle()" class="px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 btn-primary">
+          <i data-lucide="shield" class="w-4 h-4"></i> <span>แก้ไข</span>
+        </button>
+      </div>
+
+      <div id="adminQuickTools" class="hidden grid grid-cols-3 gap-3 text-center pt-3 border-t" style="border-color: var(--border);">
+        <button onclick="switchPage('history')" class="p-3 rounded-2xl input-ui flex flex-col items-center gap-2 hover:opacity-90">
+          <span class="w-11 h-11 rounded-2xl bg-exp-soft flex items-center justify-center text-xl">🗑️</span>
+          <span class="text-xs font-medium">ลบรายการ</span>
+        </button>
+        <button onclick="switchPage('categories'); openCategoryModal();" class="p-3 rounded-2xl input-ui flex flex-col items-center gap-2 hover:opacity-90">
+          <span class="w-11 h-11 rounded-2xl bg-inc-soft flex items-center justify-center text-xl">➕</span>
+          <span class="text-xs font-medium">เพิ่มหมวดหมู่</span>
+        </button>
+        <button onclick="switchPage('wallets')" class="p-3 rounded-2xl input-ui flex flex-col items-center gap-2 hover:opacity-90">
+          <span class="w-11 h-11 rounded-2xl bg-trf-soft flex items-center justify-center text-xl">👛</span>
+          <span class="text-xs font-medium">เพิ่ม/แก้กระเป๋า</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-4 sm:p-5">
+      <h2 class="font-bold text-base mb-4">เมนูและเครื่องมือ</h2>
+      <div class="grid grid-cols-3 sm:grid-cols-4 gap-3 text-center">
+        <button onclick="switchPage('savings')" class="p-3 rounded-2xl input-ui flex flex-col items-center gap-2 hover:opacity-90">
+          <span class="w-11 h-11 rounded-2xl bg-inc-soft flex items-center justify-center text-xl">🐷</span>
+          <span class="text-xs font-medium">ออมเงิน</span>
+        </button>
+        <button onclick="switchPage('recurring')" class="p-3 rounded-2xl input-ui flex flex-col items-center gap-2 hover:opacity-90">
+          <span class="w-11 h-11 rounded-2xl bg-trf-soft f
