@@ -823,7 +823,7 @@
     return bal;
   }
 
-  // ตัดช่องว่างหัว-ท้ายออกก่อนเทียบชื่อ เพื่อแก้ปัญหาไอคอนหมวดหมู่ไม่ขึ้น (เช่น ซื้อของเซเว่น)
+  // ตัดช่องว่างหัว-ท้ายออกก่อนเทียบชื่อ เพื่อแก้ปัญหาไอคอนหมวดหมู่ไม่ขึ้น
   function getCategoryObj(name) {
     const clean = String(name || "").trim();
     return state.categories.find(c => String(c.name || "").trim() === clean) || { name: clean, image: "", emoji: "📌" };
@@ -1030,9 +1030,26 @@
       note: document.getElementById("txNote").value.trim()
     };
     if (await apiPost({ action: "addTransaction", data })) {
+      const cat = getCategoryObj(data.category);
       document.getElementById("txAmount").value = "";
       document.getElementById("txNote").value = "";
-      switchPage("dashboard");
+      openModal("ลงรายการสำเร็จ ✅", `
+        <div class="text-center space-y-4 py-2">
+          <div class="flex justify-center">
+            ${renderIconOrImg(cat.image, cat.emoji || "📌", "w-24 h-24")}
+          </div>
+          <div>
+            <p class="font-bold text-lg">${cat.name}</p>
+            <p class="text-3xl font-bold ${data.type === 'income' ? 'text-inc' : data.type === 'expense' ? 'text-exp' : 'text-trf'} mt-1">
+              ${data.type === 'income' ? '+' : data.type === 'expense' ? '-' : ''}${fmt(data.amount)}
+            </p>
+            ${data.note ? `<p class="text-xs text-muted mt-1">${data.note}</p>` : ''}
+          </div>
+          <div class="pt-2">
+            <button type="button" onclick="closeModal()" class="w-full py-3 rounded-xl btn-primary text-sm font-semibold">ถัดไป</button>
+          </div>
+        </div>
+      `);
     }
   }
 
