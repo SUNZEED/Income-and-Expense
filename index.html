@@ -148,6 +148,9 @@
     </nav>
 
     <div class="flex items-center gap-1.5">
+      <button onclick="toggleFullscreen()" id="fullscreenBtn" title="โหมดเต็มจอ" class="w-9 h-9 rounded-xl flex items-center justify-center input-ui hover:opacity-80">
+        <i data-lucide="maximize" id="fullscreenIcon" class="w-4 h-4"></i>
+      </button>
       <button onclick="syncData(true)" title="ซิงค์ข้อมูล" class="w-9 h-9 rounded-xl flex items-center justify-center input-ui hover:opacity-80">
         <i data-lucide="refresh-cw" id="syncIcon" class="w-4 h-4"></i>
       </button>
@@ -662,21 +665,33 @@
     <div id="memosList" class="space-y-2.5"></div>
   </section>
 
-  <!-- SUB-PAGE: BUDGETS -->
+  <!-- SUB-PAGE: BUDGETS (อัปเกรดแยกตามหมวดหมู่ + เลือกเดือน/ปี + คงการ์ดรวมเดิม) -->
   <section id="page-budgets" class="hidden space-y-4">
-    <div class="flex items-center justify-between">
+    <div class="flex items-center justify-between gap-2">
       <button onclick="switchPage('menu')" class="text-xs flex items-center gap-1 input-ui px-3 py-1.5 rounded-full"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> เมนู</button>
-      <h2 class="font-bold text-base">งบประมาณรายเดือน</h2>
-      <span class="w-12"></span>
+      <h2 class="font-bold text-base">งบประมาณ</h2>
+      <button onclick="openCategoryBudgetModal()" class="text-xs btn-primary px-3 py-1.5 rounded-full font-semibold flex items-center gap-1">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i> เพิ่มงบหมวดหมู่
+      </button>
     </div>
+
+    <!-- ตัวเลือกเดือน/ปี -->
+    <div class="card rounded-2xl p-3 flex items-center justify-between gap-2">
+      <span class="text-xs font-semibold text-muted flex items-center gap-1.5">
+        <i data-lucide="calendar" class="w-4 h-4"></i> เลือกเดือนที่ดูงบ
+      </span>
+      <select id="budgetMonthSelect" onchange="onBudgetMonthChange()" class="input-ui px-3.5 py-2 rounded-xl text-sm font-semibold"></select>
+    </div>
+
+    <!-- การ์ดสรุปงบประมาณรวมประจำเดือน (คงของเดิมไว้) -->
     <div id="budgetCard" class="card rounded-2xl p-5 space-y-4">
       <div class="flex justify-between items-end">
         <div>
-          <p class="text-xs text-muted">ใช้ไปเดือนนี้</p>
+          <p class="text-xs text-muted">ใช้ไปรวมเดือนนี้ (<span id="budgetMonthLabel"></span>)</p>
           <p id="budgetUsed" class="text-2xl font-bold text-exp">฿0</p>
         </div>
         <div class="text-right">
-          <p class="text-xs text-muted">งบทั้งหมด</p>
+          <p class="text-xs text-muted">งบรวมทั้งหมด</p>
           <p id="budgetTotal" class="text-lg font-semibold">฿0</p>
         </div>
       </div>
@@ -685,9 +700,18 @@
       </div>
       <p id="budgetStatusText" class="text-xs text-muted"></p>
       <form onsubmit="saveBudgetSubmit(event)" class="flex gap-2 pt-2 border-t" style="border-color: var(--border);">
-        <input type="number" id="budgetInput" min="1" step="100" required placeholder="ตั้งงบต่อเดือน (บาท)" class="input-ui flex-1 px-3 py-2 rounded-xl text-sm" />
+        <input type="number" id="budgetInput" min="1" step="100" required placeholder="ตั้งงบรวมต่อเดือน (บาท)" class="input-ui flex-1 px-3 py-2 rounded-xl text-sm" />
         <button type="submit" class="btn-primary px-4 py-2 rounded-xl text-sm font-semibold">บันทึก</button>
       </form>
+    </div>
+
+    <!-- รายการงบประมาณแยกตามหมวดหมู่ -->
+    <div class="space-y-2.5">
+      <div class="flex items-center justify-between px-1">
+        <h3 class="font-bold text-sm">งบประมาณแยกตามหมวดหมู่</h3>
+        <span class="text-[11px] text-muted">แตะการ์ดเพื่อแก้ไข/ลบ</span>
+      </div>
+      <div id="categoryBudgetsList" class="space-y-3"></div>
     </div>
   </section>
 
@@ -754,7 +778,9 @@
 
 <script>
   const CACHE_KEY = "pf_tracker_cache_v9";
+  const CAT_BUDGET_LOCAL_KEY = "pf_cat_budgets_v1";
   const THAI_MONTHS = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+  const THAI_MONTHS_FULL = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
   const PALETTE = ["#f59e0b","#ef4444","#10b981","#3b82f6","#8b5cf6","#ec4899","#14b8a6","#f97316"];
 
   let state = {
@@ -776,6 +802,7 @@
   let rangeEndDate = "";
   let trendMode = "compare";
   let debtTab = "ให้ยืม";
+  let budgetMonthKey = "";
   let trendChart = null;
   let expenseChart = null;
   let assetChart = null;
@@ -797,6 +824,52 @@
     if (!y || !m || !d) return iso;
     return `${d} ${THAI_MONTHS[m - 1]} ${y + 543}`;
   };
+
+  // ---- FULLSCREEN MODE (รองรับ PC + Android vivo Y33T พร้อม fallback) ----
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null;
+  }
+
+  function updateFullscreenIcon() {
+    const icon = document.getElementById("fullscreenIcon");
+    const btn = document.getElementById("fullscreenBtn");
+    if (!icon) return;
+    const isFull = !!getFullscreenElement();
+    icon.setAttribute("data-lucide", isFull ? "minimize" : "maximize");
+    if (btn) btn.title = isFull ? "ออกจากโหมดเต็มจอ" : "โหมดเต็มจอ";
+    lucide.createIcons();
+  }
+
+  async function toggleFullscreen() {
+    try {
+      const docEl = document.documentElement;
+      if (!getFullscreenElement()) {
+        if (docEl.requestFullscreen) {
+          await docEl.requestFullscreen();
+        } else if (docEl.webkitRequestFullscreen) {
+          await docEl.webkitRequestFullscreen();
+        } else if (docEl.msRequestFullscreen) {
+          await docEl.msRequestFullscreen();
+        } else {
+          showToast("เบราว์เซอร์นี้ไม่รองรับโหมดเต็มจอ", "info");
+        }
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          await document.webkitExitFullscreen();
+        } else if (document.msExitFullscreen) {
+          await document.msExitFullscreen();
+        }
+      }
+    } catch (err) {
+      showToast("ไม่สามารถสลับโหมดเต็มจอได้", "info");
+    }
+    updateFullscreenIcon();
+  }
+
+  document.addEventListener("fullscreenchange", updateFullscreenIcon);
+  document.addEventListener("webkitfullscreenchange", updateFullscreenIcon);
 
   function showSavingOverlay(text = "กำลังบันทึก...") {
     const el = document.getElementById("savingOverlay");
@@ -1922,7 +1995,6 @@
       const isSalaryWithSSO = (t.type === "income" && sso > 0);
       const grossAmt = isSalaryWithSSO ? round2(Number(t.amount || 0) + sso) : Number(t.amount || 0);
 
-      // ตัดข้อความ "หักประกันสังคม xxx บาท" ออกจากหมายเหตุเพื่อไม่ให้ซ้ำ
       const cleanNote = String(t.note || "")
         .replace(/หักประกันสังคม\s*[0-9,]+(?:\.[0-9]+)?\s*บาท\s*(\|\s*)?/g, "")
         .trim();
@@ -1959,6 +2031,26 @@
     lucide.createIcons();
   }
 
+  // ---- EDIT TRANSACTION MODAL (ซ่อนปลายทางเมื่อเป็นรายรับ/รายจ่าย) ----
+  function toggleEditWalletFields() {
+    const typeEl = document.getElementById("etType");
+    const fromWrap = document.getElementById("etFromWrap");
+    const fromLabel = document.getElementById("etFromLabel");
+    const toWrap = document.getElementById("etToWrap");
+    if (!typeEl || !fromWrap || !fromLabel || !toWrap) return;
+
+    const type = typeEl.value;
+    if (type === "transfer") {
+      fromWrap.classList.remove("col-span-2");
+      fromLabel.textContent = "ต้นทาง (โอนออก)";
+      toWrap.classList.remove("hidden");
+    } else {
+      fromWrap.classList.add("col-span-2");
+      fromLabel.textContent = "กระเป๋าเงินที่เลือก";
+      toWrap.classList.add("hidden");
+    }
+  }
+
   function openEditTxModal(t) {
     if (!requireAdmin()) return;
     const wOpts = state.wallets.map(w => `<option value="${String(w.name).trim()}">${String(w.name).trim()}</option>`).join("");
@@ -1971,7 +2063,7 @@
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div><label class="text-xs text-muted">ประเภท</label>
-            <select id="etType" class="input-ui w-full px-3 py-2 rounded-xl">
+            <select id="etType" onchange="toggleEditWalletFields()" class="input-ui w-full px-3 py-2 rounded-xl">
               <option value="expense" ${t.type==='expense'?'selected':''}>รายจ่าย</option>
               <option value="income" ${t.type==='income'?'selected':''}>รายรับ</option>
               <option value="transfer" ${t.type==='transfer'?'selected':''}>โอนเงิน</option>
@@ -1981,32 +2073,67 @@
         </div>
         <div><label class="text-xs text-muted">หมวดหมู่</label><select id="etCat" class="input-ui w-full px-3 py-2 rounded-xl">${cOpts}</select></div>
         <div class="grid grid-cols-2 gap-2">
-          <div><label class="text-xs text-muted">ต้นทาง (รายจ่าย/โอน)</label><select id="etFrom" class="input-ui w-full px-3 py-2 rounded-xl">${wOpts}</select></div>
-          <div><label class="text-xs text-muted">ปลายทาง (รายรับ/โอน)</label><select id="etTo" class="input-ui w-full px-3 py-2 rounded-xl">${wOpts}</select></div>
+          <div id="etFromWrap" class="col-span-2">
+            <label id="etFromLabel" class="text-xs text-muted">กระเป๋าเงินที่เลือก</label>
+            <select id="etFrom" class="input-ui w-full px-3 py-2 rounded-xl">${wOpts}</select>
+          </div>
+          <div id="etToWrap" class="hidden">
+            <label class="text-xs text-muted">ปลายทาง (กระเป๋าเข้า)</label>
+            <select id="etTo" class="input-ui w-full px-3 py-2 rounded-xl">${wOpts}</select>
+          </div>
         </div>
         <div><label class="text-xs text-muted">หมายเหตุ</label><input id="etNote" value="${t.note || ''}" class="input-ui w-full px-3 py-2 rounded-xl" /></div>
         <button type="submit" class="w-full py-2.5 rounded-xl btn-primary font-semibold">บันทึกการแก้ไข</button>
       </form>
     `);
-    document.getElementById("etFrom").value = t.from_wallet || (state.wallets[0] && state.wallets[0].name) || "";
-    document.getElementById("etTo").value = t.to_wallet || (state.wallets[0] && state.wallets[0].name) || "";
+
+    const defaultW = (state.wallets[0] && state.wallets[0].name) || "";
+    if (t.type === "income") {
+      document.getElementById("etFrom").value = t.to_wallet || t.from_wallet || defaultW;
+      document.getElementById("etTo").value = t.to_wallet || defaultW;
+    } else if (t.type === "expense") {
+      document.getElementById("etFrom").value = t.from_wallet || t.to_wallet || defaultW;
+      document.getElementById("etTo").value = t.to_wallet || defaultW;
+    } else {
+      document.getElementById("etFrom").value = t.from_wallet || defaultW;
+      document.getElementById("etTo").value = t.to_wallet || defaultW;
+    }
+    toggleEditWalletFields();
   }
+
   async function submitEditTxModal(e, id) {
     e.preventDefault();
-    const type = etType.value;
+    const type = document.getElementById("etType").value;
+    const selectedWallet = document.getElementById("etFrom").value;
+    const toWalletInput = document.getElementById("etTo").value;
+
+    let from_wallet = "";
+    let to_wallet = "";
+    if (type === "transfer") {
+      from_wallet = selectedWallet;
+      to_wallet = toWalletInput;
+    } else if (type === "income") {
+      from_wallet = "";
+      to_wallet = selectedWallet;
+    } else {
+      from_wallet = selectedWallet;
+      to_wallet = "";
+    }
+
     const data = {
       id,
-      date: etDate.value,
-      time: etTime.value || "00:00",
+      date: document.getElementById("etDate").value,
+      time: document.getElementById("etTime").value || "00:00",
       type,
-      category: etCat.value,
-      amount: round2(etAmt.value),
-      from_wallet: (type === "expense" || type === "transfer") ? etFrom.value : "",
-      to_wallet: (type === "income" || type === "transfer") ? etTo.value : "",
-      note: etNote.value.trim()
+      category: document.getElementById("etCat").value,
+      amount: round2(document.getElementById("etAmt").value),
+      from_wallet,
+      to_wallet,
+      note: document.getElementById("etNote").value.trim()
     };
     if (await apiPost({ action: "updateTransaction", data }, "แก้ไขรายการสำเร็จแล้ว")) closeModal();
   }
+
   async function deleteTx(id) {
     if (!requireAdmin()) return;
     if (confirm("ต้องการลบรายการนี้ใช่หรือไม่?")) {
@@ -2149,25 +2276,197 @@
     if (confirm("ลบบันทึกนี้?")) await apiPost({ action: "deleteMemo", id }, "ลบบันทึกช่วยจำสำเร็จแล้ว");
   }
 
-  // ---- BUDGETS ----
+  // ---- BUDGETS (งบประมาณรวม + แยกตามหมวดหมู่ + เลือกเดือน/ปี) ----
+  function getAvailableBudgetMonths() {
+    const set = new Set();
+    const now = new Date();
+    for (let offset = -5; offset <= 2; offset++) {
+      const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+      set.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    }
+    state.transactions.forEach(t => {
+      if (t.date && t.date.length >= 7) set.add(t.date.slice(0, 7));
+    });
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }
+
+  function formatBudgetMonthLabel(ym) {
+    const [y, m] = String(ym || "").split("-").map(Number);
+    if (!y || !m) return ym;
+    return `${THAI_MONTHS_FULL[m - 1]} ${y + 543}`;
+  }
+
+  function populateBudgetMonthSelect() {
+    const sel = document.getElementById("budgetMonthSelect");
+    if (!sel) return;
+    const now = new Date();
+    const curKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    if (!budgetMonthKey) budgetMonthKey = curKey;
+
+    const months = getAvailableBudgetMonths();
+    if (!months.includes(budgetMonthKey)) months.unshift(budgetMonthKey);
+    sel.innerHTML = months.map(ym => `<option value="${ym}" ${ym === budgetMonthKey ? 'selected' : ''}>${formatBudgetMonthLabel(ym)}</option>`).join("");
+  }
+
+  function onBudgetMonthChange() {
+    const sel = document.getElementById("budgetMonthSelect");
+    if (sel) budgetMonthKey = sel.value;
+    renderBudgets();
+  }
+
+  function getLocalCategoryBudgets() {
+    try {
+      const raw = localStorage.getItem(CAT_BUDGET_LOCAL_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch { return []; }
+  }
+
+  function saveLocalCategoryBudgets(list) {
+    try { localStorage.setItem(CAT_BUDGET_LOCAL_KEY, JSON.stringify(list)); } catch {}
+  }
+
+  function getMergedCategoryBudgets() {
+    const fromState = state.budgets.filter(b => b.name && b.name !== "รวมทั้งหมด");
+    if (fromState.length > 0) {
+      saveLocalCategoryBudgets(fromState);
+      return fromState;
+    }
+    return getLocalCategoryBudgets();
+  }
+
   function renderBudgets() {
+    populateBudgetMonthSelect();
+    const prefix = budgetMonthKey || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+    const labelEl = document.getElementById("budgetMonthLabel");
+    if (labelEl) labelEl.textContent = formatBudgetMonthLabel(prefix);
+
+    // 1. งบประมาณรวมประจำเดือน (คงของเดิม)
     const bObj = state.budgets.find(b => b.name === "รวมทั้งหมด") || { amount: 10000 };
     const total = Number(bObj.amount || 0);
-    const now = new Date();
-    const prefix = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-    const used = round2(state.transactions.filter(t => t.type === "expense" && t.date.startsWith(prefix)).reduce((s, t) => s + t.amount, 0));
-    const pct = total > 0 ? Math.min(100, (used / total) * 100) : 0;
+    const monthExpenses = state.transactions.filter(t => t.type === "expense" && String(t.date || "").startsWith(prefix));
+    const used = round2(monthExpenses.reduce((s, t) => s + Number(t.amount || 0), 0));
+    const pct = total > 0 ? (used / total) * 100 : 0;
+
     document.getElementById("budgetUsed").textContent = fmt(used);
     document.getElementById("budgetTotal").textContent = fmt(total);
     document.getElementById("budgetInput").value = total;
     const bar = document.getElementById("budgetBar");
-    bar.style.width = pct + "%";
+    bar.style.width = Math.min(100, pct) + "%";
     bar.style.background = pct >= 100 ? "var(--exp)" : pct >= 80 ? "var(--trf)" : "var(--inc)";
-    document.getElementById("budgetStatusText").textContent = pct >= 100 ? "⚠️ ใช้จ่ายเกินงบเดือนนี้แล้ว!" : pct >= 80 ? "⚡ ใกล้เต็มงบแล้ว ระวังการใช้จ่าย" : `ปกติ (เหลือใช้อีก ${fmt(Math.max(0, total - used))})`;
+    document.getElementById("budgetStatusText").textContent = pct >= 100
+      ? `⚠️ ใช้จ่ายเกินงบรวมเดือนนี้แล้ว (${pct.toFixed(0)}%)`
+      : pct >= 80
+        ? `⚡ ใกล้เต็มงบแล้ว (${pct.toFixed(0)}%) ระวังการใช้จ่าย`
+        : `ปกติ (ใช้ไป ${pct.toFixed(0)}% · เหลือใช้อีก ${fmt(Math.max(0, total - used))})`;
+
+    // 2. งบประมาณแยกตามหมวดหมู่
+    const catBudgets = getMergedCategoryBudgets();
+    const wrap = document.getElementById("categoryBudgetsList");
+    if (!wrap) return;
+
+    if (!catBudgets.length) {
+      wrap.innerHTML = `<div class="card rounded-2xl p-6 text-center text-muted text-sm">ยังไม่ได้ตั้งงบประมาณแยกตามหมวดหมู่<br/><button type="button" onclick="openCategoryBudgetModal()" class="mt-3 btn-primary px-4 py-2 rounded-xl text-xs font-semibold">+ เพิ่มงบหมวดหมู่แรก</button></div>`;
+      return;
+    }
+
+    wrap.innerHTML = catBudgets.map(b => {
+      const catName = String(b.name || "").trim();
+      const catObj = getCategoryObj(catName);
+      const limit = Number(b.amount || 0);
+      const catUsed = round2(monthExpenses.filter(t => String(t.category || "").trim() === catName).reduce((s, t) => s + Number(t.amount || 0), 0));
+      const catPctRaw = limit > 0 ? (catUsed / limit) * 100 : 0;
+      const catPctBar = Math.min(100, Math.max(0, catPctRaw));
+      const colorVar = catPctRaw >= 100 ? "var(--exp)" : catPctRaw >= 80 ? "var(--trf)" : "var(--inc)";
+      const textCls = catPctRaw >= 100 ? "text-exp" : catPctRaw >= 80 ? "text-trf" : "text-inc";
+      const safeBudget = JSON.stringify(b).replace(/'/g, "&#39;");
+
+      return `
+        <div onclick='openCategoryBudgetModal(${safeBudget})' class="card rounded-2xl p-4 space-y-2.5 cursor-pointer hover:opacity-95 transition">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${renderIconOrImg(catObj.image, catObj.emoji || "📌", "w-12 h-12")}
+              <div class="min-w-0">
+                <p class="font-bold text-sm sm:text-base truncate">${catName}</p>
+                <p class="text-[11px] text-muted">${catPctRaw >= 100 ? "เกินงบ " + fmt(catUsed - limit) : "เหลือ " + fmt(Math.max(0, limit - catUsed))}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs sm:text-sm font-semibold">${fmt(catUsed)} <span class="text-muted font-normal">/ ${fmt(limit)}</span></span>
+              <span class="w-7 h-7 rounded-lg input-ui flex items-center justify-center"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-bold w-11 shrink-0 ${textCls}">${Math.round(catPctRaw)}%</span>
+            <div class="flex-1 h-2.5 rounded-full overflow-hidden" style="background: var(--surface-2);">
+              <div class="h-full rounded-full transition-all" style="width: ${catPctBar}%; background: ${colorVar};"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+    lucide.createIcons();
   }
+
   async function saveBudgetSubmit(e) {
     e.preventDefault();
-    await apiPost({ action: "saveBudget", data: { name: "รวมทั้งหมด", amount: round2(document.getElementById("budgetInput").value) } }, "บันทึกงบประมาณสำเร็จแล้ว");
+    await apiPost({ action: "saveBudget", data: { name: "รวมทั้งหมด", amount: round2(document.getElementById("budgetInput").value) } }, "บันทึกงบประมาณรวมสำเร็จแล้ว");
+  }
+
+  function openCategoryBudgetModal(b = null) {
+    const expCats = state.categories.filter(c => c.type === "expense");
+    const catNames = expCats.map(c => String(c.name || "").trim());
+    if (b && b.name && !catNames.includes(b.name)) catNames.unshift(b.name);
+
+    const opts = catNames.map(name => `<option value="${name.replace(/"/g, '&quot;')}" ${b && b.name === name ? 'selected' : ''}>${name}</option>`).join("");
+    openModal(b ? "แก้ไขงบประมาณหมวดหมู่" : "เพิ่มงบประมาณหมวดหมู่", `
+      <form onsubmit="submitCategoryBudgetModal(event, '${b && b.id ? b.id : ''}')" class="space-y-3 text-sm">
+        <div>
+          <label class="text-xs text-muted">หมวดหมู่รายจ่าย</label>
+          <select id="cbName" class="input-ui w-full px-3 py-2 rounded-xl mt-1" ${b ? 'disabled' : ''}>${opts}</select>
+        </div>
+        <div>
+          <label class="text-xs text-muted">งบประมาณต่อเดือน (บาท)</label>
+          <input id="cbAmount" type="number" min="1" step="50" required value="${b ? b.amount : ''}" placeholder="เช่น 3000" class="input-ui w-full px-3 py-2 rounded-xl mt-1 font-bold" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          ${b ? `<button type="button" onclick="deleteCategoryBudget('${b.id || ''}', '${String(b.name || '').replace(/'/g, "\\'")}')" class="px-4 py-2.5 rounded-xl bg-exp-soft font-semibold">ลบ</button>` : ""}
+          <button type="submit" class="flex-1 py-2.5 rounded-xl btn-primary font-semibold">บันทึกงบหมวดหมู่</button>
+        </div>
+      </form>
+    `);
+  }
+
+  async function submitCategoryBudgetModal(e, id) {
+    e.preventDefault();
+    const name = document.getElementById("cbName").value.trim();
+    const amount = round2(document.getElementById("cbAmount").value);
+    if (!name || amount <= 0) return showToast("กรุณากรอกข้อมูลให้ครบถ้วน", "error");
+
+    // อัปเดต localStorage ควบคู่ไว้เสมอ
+    const localList = getLocalCategoryBudgets();
+    const idx = localList.findIndex(x => x.name === name);
+    if (idx >= 0) localList[idx].amount = amount;
+    else localList.push({ id: id || ("local_" + Date.now()), name, amount });
+    saveLocalCategoryBudgets(localList);
+
+    const payload = { action: "saveBudget", data: { id: (id && id.startsWith("row_")) ? id : "", name, amount } };
+    const ok = await apiPost(payload, "บันทึกงบหมวดหมู่สำเร็จแล้ว");
+    if (ok) closeModal();
+  }
+
+  async function deleteCategoryBudget(id, name) {
+    if (!confirm(`ต้องการลบงบประมาณหมวด "${name}" ใช่หรือไม่?`)) return;
+    const localList = getLocalCategoryBudgets().filter(x => x.name !== name);
+    saveLocalCategoryBudgets(localList);
+
+    if (id && id.startsWith("row_")) {
+      const ok = await apiPost({ action: "deleteBudget", id }, "ลบงบหมวดหมู่สำเร็จแล้ว");
+      if (ok) closeModal();
+    } else {
+      closeModal();
+      renderBudgets();
+      showToast("ลบงบหมวดหมู่สำเร็จแล้ว");
+    }
   }
 
   // ---- CATEGORIES ----
@@ -2402,6 +2701,7 @@
     const now = new Date();
     rangeStartDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-01`;
     rangeEndDate = todayISO();
+    budgetMonthKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
     document.getElementById("memoDate").value = todayISO();
     loadCache();
     updateAdminUI();
@@ -2415,5 +2715,3 @@
 </script>
 </body>
 </html>
-
-
